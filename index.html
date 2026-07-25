@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>小説タイムラプス</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f7f4ef;color:#292622;font-family:-apple-system,BlinkMacSystemFont,"Hiragino Kaku Gothic ProN","Yu Gothic",sans-serif}
+header{position:sticky;top:0;z-index:3;background:rgba(247,244,239,.96);padding:14px 16px 10px;border-bottom:1px solid #ddd6cd}
+h1{font-size:18px;margin:0 0 10px}.row{display:flex;gap:8px;flex-wrap:wrap}
+button,select,input{font:inherit;border:1px solid #cfc7bd;border-radius:10px;background:#fff;padding:9px 12px}
+button{cursor:pointer}.primary{background:#292622;color:#fff;border-color:#292622}
+main{max-width:760px;margin:auto;padding:20px 16px 80px}
+#title{width:100%;font-size:20px;margin-bottom:12px}
+#editor{width:100%;min-height:55vh;resize:vertical;border:0;outline:0;background:#fff;border-radius:14px;padding:20px;font-size:18px;line-height:1.9;box-shadow:0 2px 12px rgba(0,0,0,.05)}
+.stats{font-size:13px;color:#756e66;margin:10px 2px}
+#status{font-size:13px;color:#756e66;margin-top:8px}
+#previewWrap{display:none;margin-top:20px}.card{background:#fff;border-radius:14px;padding:16px;box-shadow:0 2px 12px rgba(0,0,0,.05)}
+canvas{width:100%;height:auto;background:#fff;border-radius:10px;display:block}
+.small{font-size:12px;color:#756e66;line-height:1.6}
+</style>
+</head>
+<body>
+<header>
+<h1>✍️ 小説タイムラプス</h1>
+<div class="row">
+<button id="start" class="primary">執筆開始</button>
+<button id="stop" disabled>執筆終了</button>
+<button id="make" disabled>タイムラプス再生</button>
+<button id="save" disabled>動画を保存</button>
+<select id="speed" aria-label="速度">
+<option value="10">10倍速</option><option value="30" selected>30倍速</option><option value="60">60倍速</option><option value="120">120倍速</option>
+</select>
+</div>
+<div id="status">準備完了</div>
+</header>
+<main>
+<input id="title" placeholder="作品タイトル（任意）">
+<textarea id="editor" placeholder="ここに小説を書いてください。&#10;&#10;「執筆開始」を押してから入力した内容がタイムラプスの記録になります。"></textarea>
+<div class="stats"><span id="count">0</span>文字　・　経過時間 <span id="time">00:00</span></div>
+<div id="previewWrap">
+<div class="card">
+<h2 style="font-size:16px">タイムラプスプレビュー</h2>
+<canvas id="canvas" width="1080" height="1920"></canvas>
+<p class="small">※動画は入力履歴から再現されます。スマホのキーボードは動画に入りません。</p>
+</div>
+</div>
+</main>
+<script>
+const editor=document.getElementById('editor'), title=document.getElementById('title');
+const start=document.getElementById('start'), stop=document.getElementById('stop');
+const make=document.getElementById('make'), save=document.getElementById('save');
+const speed=document.getElementById('speed'), statusEl=document.getElementById('status');
+const count=document.getElementById('count'), timeEl=document.getElementById('time');
+const canvas=document.getElementById('canvas'), ctx=canvas.getContext('2d');
+let recording=false, startedAt=0, timer=null, events=[], lastText="", mediaRecorder=null, chunks=[], playing=false;
+
+function fmt(ms){let s=Math.floor(ms/1000),m=Math.floor(s/60);s%=60;return String(m).padStart(2,'0')+":"+String(s).padStart(2,'0')}
+function updateStats(){count.textContent=editor.value.length;if(recording)timeEl.textContent=fmt(Date.now()-startedAt)}
+editor.addEventListener('input',()=>{
+  updateStats();
+  if(recording){
+    const now=Date.now()-startedAt, text=editor.value;
+    if(text!==lastText){events.push({t:now,text});lastText=text}
+  }
+  localStorage.setItem('novelDraft',editor.value);
+  localStorage.setItem('novelTitle',title.value);
+});
+title.addEventListener('input',()=>localStorage.setItem('novelTitle',title.value));
+editor.value=localStorage.getItem('novelDraft')||"";title.value=localStorage.getItem('novelTitle')||"";updateStats();
+
+start.onclick=()=>{
+  recording=true;startedAt=Date.now();events=[{t:0,text:editor.value}];lastText=editor.value;
+  start.disabled=true;stop.disabled=false;make.disabled=true;save.disabled=true;
+  statusEl.textContent="執筆を記録中…";timer=setInterval(updateStats,500);
+};
+stop.onclick=()=>{
+  recording=false;clearInterval(timer);updateStats();
+  start.disabled=false;stop.disabled=true;make.disabled=false;
+  statusEl.textContent=`記録終了：${events.length}回の入力変化を保存しました`;
+};
+
+function wrapText(text,maxChars){
+  const lines=[];let line="";
+  for(const ch of text){
+    if(ch==="\\n"){lines.push(line);line="";continue}
+    line+=ch;if(line.length>=maxChars){lines.push(line);line=""}
+  }
+  if(line||!lines.length)lines.push(line);return lines;
+}
+function draw(text){
+  ctx.fillStyle="#fff";ctx.fillRect(0,0,1080,1920);
+  ctx.fillStyle="#292622";ctx.textAlign="left";
+  ctx.font="bold 46px sans-serif";ctx.fillText(title.value||"無題",90,120);
+  ctx.font="30px sans-serif";ctx.fillStyle="#8a827a";
+  ctx.fillText("小説タイムラプス",90,175);
+  ctx.fillStyle="#292622";ctx.font="36px sans-serif";
+  const lines=wrapText(text,24);let y=260;
+  for(const line of lines.slice(-38)){ctx.fillText(line,90,y);y+=52}
+}
+function renderFrame(i){draw(events[i]?.text||"");}
+
+make.onclick=async()=>{
+  if(!events.length)return;
+  document.getElementById('previewWrap').style.display="block";
+  playing=true;save.disabled=true;
+  const total=events.length, duration=Math.max(2500,Math.min(12000,(events[total-1].t||1)/Number(speed.value)));
+  const startTime=performance.now();
+  function step(now){
+    const p=Math.min(1,(now-startTime)/duration), idx=Math.min(total-1,Math.floor(p*total));
+    renderFrame(idx);
+    if(p<1){requestAnimationFrame(step)}else{playing=false;save.disabled=false;statusEl.textContent="タイムラプスの再生が完了しました"}}
+  requestAnimationFrame(step);
+};
+
+save.onclick=async()=>{
+  if(!canvas.captureStream||!window.MediaRecorder){alert("このブラウザでは動画保存に対応していません。iPhoneのSafariでは「タイムラプス再生」まで利用できます。");return}
+  chunks=[];const stream=canvas.captureStream(30);
+  const types=["video/mp4","video/webm;codecs=vp9","video/webm"];
+  const mime=types.find(t=>MediaRecorder.isTypeSupported(t))||"";
+  mediaRecorder=new MediaRecorder(stream,mime?{mimeType:mime}:{});
+  mediaRecorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
+  mediaRecorder.onstop=()=>{
+    const blob=new Blob(chunks,{type:mediaRecorder.mimeType||"video/webm"});
+    const a=document.createElement("a");a.href=URL.createObjectURL(blob);
+    a.download=(title.value||"novel_timelapse")+"_timelapse."+((mediaRecorder.mimeType||"").includes("mp4")?"mp4":"webm");
+    a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+  };
+  mediaRecorder.start();
+  const total=events.length,duration=Math.max(2500,Math.min(12000,(events[total-1].t||1)/Number(speed.value)));
+  const st=performance.now();
+  function step(now){
+    const p=Math.min(1,(now-st)/duration),idx=Math.min(total-1,Math.floor(p*total));renderFrame(idx);
+    if(p<1)requestAnimationFrame(step);else setTimeout(()=>mediaRecorder.stop(),200);
+  }
+  requestAnimationFrame(step);
+};
+</script>
+</body>
+</html>
