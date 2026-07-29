@@ -28,10 +28,9 @@ canvas{width:100%;height:auto;background:#fff;border-radius:10px;display:block}
 <button id="stop" disabled>執筆終了</button>
 <button id="make" disabled>タイムラプス再生</button>
 <button id="save" disabled>動画を保存</button>
-<select id="speed" aria-label="速度">
-<option value="10">10倍速</option><option value="30" selected>30倍速</option><option value="60">60倍速</option><option value="120">120倍速</option>
-</select>
+<select id="duration" aria-label="再生時間"><option value="30">30秒</option><option value="60" selected>1分</option><option value="120">2分</option><option value="180">3分</option><option value="300">5分</option><option value="600">10分</option></select>
 </div>
+<div class="row" style="margin-top:8px"><label style="font-size:13px"><input type="checkbox" id="follow" checked> 入力中の位置に自動スクロール</label></div>
 <div id="status">準備完了</div>
 </header>
 <main>
@@ -82,34 +81,20 @@ stop.onclick=()=>{
 
 function wrapText(text,maxChars){
   const lines=[];let line="";
-  for(const ch of text){
-    if(ch==="\\n"){lines.push(line);line="";continue}
-    line+=ch;if(line.length>=maxChars){lines.push(line);line=""}
-  }
+  for(const ch of text){if(ch==="\n"){lines.push(line);line="";continue} line+=ch;if(line.length>=maxChars){lines.push(line);line=""}}
   if(line||!lines.length)lines.push(line);return lines;
 }
-function draw(text){
-  ctx.fillStyle="#fff";ctx.fillRect(0,0,1080,1920);
-  ctx.fillStyle="#292622";ctx.textAlign="left";
-  ctx.font="bold 46px sans-serif";ctx.fillText(title.value||"無題",90,120);
-  ctx.font="30px sans-serif";ctx.fillStyle="#8a827a";
-  ctx.fillText("小説タイムラプス",90,175);
-  ctx.fillStyle="#292622";ctx.font="36px sans-serif";
-  const lines=wrapText(text,24);let y=260;
-  for(const line of lines.slice(-38)){ctx.fillText(line,90,y);y+=52}
+function draw(text, followCursor=true){
+  ctx.fillStyle="#fff";ctx.fillRect(0,0,1080,1920);ctx.fillStyle="#292622";ctx.textAlign="left";
+  ctx.font="bold 46px sans-serif";ctx.fillText(title.value||"無題",90,120);ctx.font="30px sans-serif";ctx.fillStyle="#8a827a";ctx.fillText("小説タイムラプス",90,175);
+  ctx.fillStyle="#292622";ctx.font="36px sans-serif";const lines=wrapText(text,24);const visible=38;let start=0;if(followCursor&&lines.length>visible)start=lines.length-visible;const shown=lines.slice(start,start+visible);let y=260;for(const line of shown){ctx.fillText(line,90,y);y+=52}
+  if(followCursor){const last=shown[shown.length-1]||"";const x=90+Math.min(last.length,24)*36;ctx.fillRect(Math.min(x,1015),y-44,4,40)}
 }
-function renderFrame(i){draw(events[i]?.text||"");}
+function renderFrame(i){draw(events[i]?.text||"",document.getElementById('follow').checked)}
 
 make.onclick=async()=>{
-  if(!events.length)return;
-  document.getElementById('previewWrap').style.display="block";
-  playing=true;save.disabled=true;
-  const total=events.length, duration=Math.max(2500,Math.min(12000,(events[total-1].t||1)/Number(speed.value)));
-  const startTime=performance.now();
-  function step(now){
-    const p=Math.min(1,(now-startTime)/duration), idx=Math.min(total-1,Math.floor(p*total));
-    renderFrame(idx);
-    if(p<1){requestAnimationFrame(step)}else{playing=false;save.disabled=false;statusEl.textContent="タイムラプスの再生が完了しました"}}
+  if(!events.length)return;document.getElementById('previewWrap').style.display="block";playing=true;save.disabled=true;const total=events.length;const duration=Math.max(1000,Number(document.getElementById('duration').value)*1000);const startTime=performance.now();
+  function step(now){const p=Math.min(1,(now-startTime)/duration),idx=Math.min(total-1,Math.floor(p*(total-1)));renderFrame(idx);if(p<1){requestAnimationFrame(step)}else{playing=false;save.disabled=false;statusEl.textContent="タイムラプスの再生が完了しました"}}
   requestAnimationFrame(step);
 };
 
@@ -127,10 +112,10 @@ save.onclick=async()=>{
     a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
   };
   mediaRecorder.start();
-  const total=events.length,duration=Math.max(2500,Math.min(12000,(events[total-1].t||1)/Number(speed.value)));
+  const total=events.length,duration=Math.max(1000,Number(document.getElementById("duration").value)*1000);
   const st=performance.now();
   function step(now){
-    const p=Math.min(1,(now-st)/duration),idx=Math.min(total-1,Math.floor(p*total));renderFrame(idx);
+    const p=Math.min(1,(now-st)/duration),idx=Math.min(total-1,Math.floor(p*(total-1)));renderFrame(idx);
     if(p<1)requestAnimationFrame(step);else setTimeout(()=>mediaRecorder.stop(),200);
   }
   requestAnimationFrame(step);
