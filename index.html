@@ -1,125 +1,738 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="ja">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>小説タイムラプス</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>小説執筆タイムラプス</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#f7f4ef;color:#292622;font-family:-apple-system,BlinkMacSystemFont,"Hiragino Kaku Gothic ProN","Yu Gothic",sans-serif}
-header{position:sticky;top:0;z-index:3;background:rgba(247,244,239,.96);padding:14px 16px 10px;border-bottom:1px solid #ddd6cd}
-h1{font-size:18px;margin:0 0 10px}.row{display:flex;gap:8px;flex-wrap:wrap}
-button,select,input{font:inherit;border:1px solid #cfc7bd;border-radius:10px;background:#fff;padding:9px 12px}
-button{cursor:pointer}.primary{background:#292622;color:#fff;border-color:#292622}
-main{max-width:760px;margin:auto;padding:20px 16px 80px}
-#title{width:100%;font-size:20px;margin-bottom:12px}
-#editor{width:100%;min-height:55vh;resize:vertical;border:0;outline:0;background:#fff;border-radius:14px;padding:20px;font-size:18px;line-height:1.9;box-shadow:0 2px 12px rgba(0,0,0,.05)}
-.stats{font-size:13px;color:#756e66;margin:10px 2px}
-#status{font-size:13px;color:#756e66;margin-top:8px}
-#previewWrap{display:none;margin-top:20px}.card{background:#fff;border-radius:14px;padding:16px;box-shadow:0 2px 12px rgba(0,0,0,.05)}
-canvas{width:100%;height:auto;background:#fff;border-radius:10px;display:block}
-.small{font-size:12px;color:#756e66;line-height:1.6}
+  @import url('https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@400;500;600;800&family=Zen+Kaku+Gothic+New:wght@300;400;500;700&display=swap');
+
+  :root{
+    --bg: #0c0c0d;
+    --panel: #17171a;
+    --panel-2: #1e1e21;
+    --line: rgba(255,255,255,0.12);
+    --line-strong: rgba(255,255,255,0.28);
+    --ink: #e9e5da;
+    --ink-soft: #8b8779;
+    --accent: #b3915f;
+    --accent-soft: rgba(179,145,95,0.35);
+    --danger: #b5594a;
+    --serif: "Shippori Mincho", "Hiragino Mincho ProN", "游明朝", "Yu Mincho", "MS Mincho", serif;
+    --sans: "Zen Kaku Gothic New", "Hiragino Sans", "游ゴシック", "Yu Gothic", "Meiryo", sans-serif;
+  }
+  *{ box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body{
+    margin:0; padding:0; height:100%;
+    background:var(--bg);
+    color:var(--ink);
+    font-family:var(--sans);
+    font-weight:300;
+    overscroll-behavior:none;
+  }
+  #app{
+    min-height:100vh;
+    min-height:100dvh;
+    display:flex;
+    flex-direction:column;
+  }
+
+  /* ---------- Editor View ---------- */
+  #editorView{
+    display:flex;
+    flex-direction:column;
+    flex:1;
+    padding: env(safe-area-inset-top) 20px calc(env(safe-area-inset-bottom) + 16px);
+    max-width: 640px;
+    margin: 0 auto;
+    width:100%;
+  }
+  header.app-header{
+    padding: 26px 2px 16px;
+    border-bottom: 1px solid var(--line);
+    margin-bottom: 20px;
+  }
+  header.app-header .eyebrow{
+    margin:0 0 8px;
+    font-size:10px;
+    font-weight:500;
+    letter-spacing:0.32em;
+    text-transform:uppercase;
+    color:var(--accent);
+  }
+  header.app-header h1{
+    font-family: var(--serif);
+    font-size: 26px;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    margin: 0 0 8px;
+    color: var(--ink);
+  }
+  header.app-header p{
+    margin:0;
+    font-size: 11px;
+    font-weight:300;
+    color: var(--ink-soft);
+    letter-spacing: 0.05em;
+  }
+
+  .field-label{
+    font-size:10px;
+    font-weight:500;
+    color:var(--ink-soft);
+    letter-spacing:0.22em;
+    text-transform:uppercase;
+    margin: 0 2px 8px;
+  }
+
+  #titleInput{
+    width:100%;
+    font-family: var(--serif);
+    font-size:18px;
+    letter-spacing:0.04em;
+    padding:12px 4px;
+    border:none;
+    border-bottom:1px solid var(--line-strong);
+    border-radius:0;
+    background:transparent;
+    color:var(--ink);
+    margin-bottom:22px;
+    outline:none;
+    transition: border-color .2s ease;
+  }
+  #titleInput::placeholder{ color:var(--ink-soft); opacity:0.6; }
+  #titleInput:focus{ border-color:var(--accent); }
+
+  #novelText{
+    flex:1;
+    min-height: 38vh;
+    width:100%;
+    resize:none;
+    font-family: var(--serif);
+    font-size:16px;
+    line-height:2;
+    letter-spacing:0.02em;
+    padding:18px;
+    border:1px solid var(--line);
+    border-radius:2px;
+    background:var(--panel);
+    color:var(--ink);
+    outline:none;
+    transition: border-color .2s ease;
+  }
+  #novelText::placeholder{ color:var(--ink-soft); opacity:0.55; }
+  #novelText:focus{ border-color:var(--accent); }
+
+  .status-row{
+    display:flex;
+    justify-content:space-between;
+    font-size:11px;
+    font-weight:300;
+    color:var(--ink-soft);
+    margin: 14px 2px;
+    letter-spacing:0.06em;
+  }
+  .status-row .rec-dot{
+    display:inline-block;
+    width:6px; height:6px;
+    border-radius:50%;
+    background:var(--danger);
+    margin-right:6px;
+    vertical-align:middle;
+    animation: pulse 1.2s infinite;
+  }
+  @keyframes pulse{
+    0%,100%{ opacity:1; }
+    50%{ opacity:0.25; }
+  }
+  .hidden-dot{ visibility:hidden; }
+
+  .controls{
+    display:flex;
+    flex-direction:column;
+    gap:12px;
+    margin-top:10px;
+  }
+  .btn-row{ display:flex; gap:12px; }
+  button{
+    font-family: var(--sans);
+    font-size:13px;
+    font-weight:500;
+    letter-spacing:0.14em;
+    border:none;
+    border-radius:2px;
+    padding:15px 14px;
+    cursor:pointer;
+    flex:1;
+    transition: transform .08s ease, opacity .15s ease, border-color .2s ease, background .2s ease;
+  }
+  button:active{ transform: scale(0.97); }
+  button:disabled{ opacity:0.3; cursor:default; }
+  .btn-primary{ background:var(--ink); color:#0c0c0d; }
+  .btn-primary:not(:disabled):hover{ background:#fff; }
+  .btn-stop{ background:transparent; color:var(--danger); border:1px solid var(--danger); }
+  .btn-secondary{ background:transparent; color:var(--ink); border:1px solid var(--line-strong); }
+  .btn-secondary:not(:disabled):hover{ border-color:var(--accent); color:var(--accent); }
+  .btn-ghost{ background:transparent; color:var(--ink-soft); border:1px solid var(--line); }
+
+  .duration-block{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:2px;
+    padding:12px 14px;
+  }
+  .duration-block label{
+    font-size:10px;
+    font-weight:500;
+    letter-spacing:0.16em;
+    text-transform:uppercase;
+    color:var(--ink-soft);
+  }
+  #durationSelect{
+    font-family: var(--sans);
+    font-size:13px;
+    padding:6px 10px;
+    border-radius:2px;
+    border:1px solid var(--line-strong);
+    background:var(--panel-2);
+    color:var(--ink);
+  }
+
+  .footnote{
+    font-size:10px;
+    font-weight:300;
+    color:var(--ink-soft);
+    text-align:center;
+    margin-top:20px;
+    line-height:1.8;
+    letter-spacing:0.02em;
+    opacity:0.75;
+  }
+  .footnote code{
+    background:var(--panel-2);
+    border:1px solid var(--line);
+    padding:1px 6px;
+    border-radius:2px;
+    font-size:10px;
+    color:var(--accent);
+  }
+
+  /* ---------- Timelapse View ---------- */
+  #timelapseView{
+    display:none;
+    position:fixed;
+    inset:0;
+    background:var(--bg);
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    z-index:50;
+  }
+  #timelapseView.active{ display:flex; }
+
+  #tlStage{
+    position:relative;
+    width:min(100vw, 56.25vh);
+    height:min(177.7vw, 100vh);
+    max-height:100vh;
+    max-height:100dvh;
+    background:var(--bg);
+    overflow:hidden;
+  }
+  #tlCanvas{
+    width:100%;
+    height:100%;
+    display:block;
+  }
+
+  #tlControls{
+    position:fixed;
+    left:0; right:0; bottom:0;
+    display:flex;
+    justify-content:center;
+    gap:10px;
+    padding: 10px calc(env(safe-area-inset-bottom) + 10px) calc(env(safe-area-inset-bottom) + 10px);
+    background: linear-gradient(to top, rgba(0,0,0,0.6), transparent);
+    z-index:60;
+    opacity:0.55;
+    transition: opacity .3s ease;
+  }
+  #tlControls:hover, #tlControls.show{ opacity:1; }
+  #tlControls button{
+    flex:none;
+    font-family: var(--sans);
+    font-size:11px;
+    font-weight:500;
+    letter-spacing:0.12em;
+    padding:10px 16px;
+    background: rgba(255,255,255,0.08);
+    border:1px solid rgba(255,255,255,0.22);
+    color:var(--ink);
+    border-radius:20px;
+    backdrop-filter: blur(6px);
+  }
 </style>
 </head>
 <body>
-<header>
-<h1>✍️ 小説タイムラプス</h1>
-<div class="row">
-<button id="start" class="primary">執筆開始</button>
-<button id="stop" disabled>執筆終了</button>
-<button id="make" disabled>タイムラプス再生</button>
-<button id="save" disabled>動画を保存</button>
-<select id="duration" aria-label="再生時間"><option value="30">30秒</option><option value="60" selected>1分</option><option value="120">2分</option><option value="180">3分</option><option value="300">5分</option><option value="600">10分</option></select>
+<div id="app">
+
+  <!-- ========== EDITOR VIEW ========== -->
+  <div id="editorView">
+    <header class="app-header">
+      <p class="eyebrow">Writing · Timelapse</p>
+      <h1>執筆タイムラプス</h1>
+      <p>書いた過程をそのまま映像として再現します(iPhone / Windows対応)</p>
+    </header>
+
+    <div class="field-label">作品タイトル</div>
+    <input id="titleInput" type="text" placeholder="タイトルを入力">
+
+    <div class="field-label">本文</div>
+    <textarea id="novelText" placeholder="ここに書き始めてください…" autocapitalize="off" autocorrect="off" spellcheck="false"></textarea>
+
+    <div class="status-row">
+      <span><span id="recDot" class="rec-dot hidden-dot"></span><span id="recLabel">未記録</span></span>
+      <span id="charCount">0 文字</span>
+      <span id="elapsedTime">00:00</span>
+    </div>
+
+    <div class="controls">
+      <div class="btn-row">
+        <button id="btnStart" class="btn-primary">執筆開始</button>
+        <button id="btnStop" class="btn-stop" disabled>執筆終了</button>
+      </div>
+
+      <div class="duration-block">
+        <label for="durationSelect">タイムラプス再生時間</label>
+        <select id="durationSelect">
+          <option value="30">30秒</option>
+          <option value="60" selected>1分</option>
+          <option value="120">2分</option>
+          <option value="180">3分</option>
+          <option value="300">5分</option>
+          <option value="600">10分</option>
+        </select>
+      </div>
+
+      <div class="btn-row">
+        <button id="btnPlay" class="btn-secondary" disabled>タイムラプス再生</button>
+        <button id="btnClearRec" class="btn-ghost" disabled>記録を破棄</button>
+      </div>
+    </div>
+
+    <p class="footnote">
+      本文はこの端末に自動保存されます。「執筆開始」を押した瞬間から記録が始まり、「執筆終了」で記録が確定します。<br>
+      再生画面を画面収録すると、完成したタイムラプス動画になります。<br>
+      ・iPhone: コントロールセンターの「画面収録」<br>
+      ・Windows: <code>Win + Alt + R</code>(Xbox Game Bar)、または任意の録画ソフト<br>
+      対応ブラウザ: Safari / Chrome / Edge / Firefox(いずれも最新版を推奨)
+    </p>
+  </div>
+
+  <!-- ========== TIMELAPSE VIEW ========== -->
+  <div id="timelapseView">
+    <div id="tlStage">
+      <canvas id="tlCanvas"></canvas>
+    </div>
+    <div id="tlControls">
+      <button id="btnBack">エディタに戻る</button>
+      <button id="btnReplay">もう一度再生</button>
+    </div>
+  </div>
+
 </div>
-<div class="row" style="margin-top:8px"><label style="font-size:13px"><input type="checkbox" id="follow" checked> 入力中の位置に自動スクロール</label></div>
-<div id="status">準備完了</div>
-</header>
-<main>
-<input id="title" placeholder="作品タイトル（任意）">
-<textarea id="editor" placeholder="ここに小説を書いてください。&#10;&#10;「執筆開始」を押してから入力した内容がタイムラプスの記録になります。"></textarea>
-<div class="stats"><span id="count">0</span>文字　・　経過時間 <span id="time">00:00</span></div>
-<div id="previewWrap">
-<div class="card">
-<h2 style="font-size:16px">タイムラプスプレビュー</h2>
-<canvas id="canvas" width="1080" height="1920"></canvas>
-<p class="small">※動画は入力履歴から再現されます。スマホのキーボードは動画に入りません。</p>
-</div>
-</div>
-</main>
+
 <script>
-const editor=document.getElementById('editor'), title=document.getElementById('title');
-const start=document.getElementById('start'), stop=document.getElementById('stop');
-const make=document.getElementById('make'), save=document.getElementById('save');
-const speed=document.getElementById('speed'), statusEl=document.getElementById('status');
-const count=document.getElementById('count'), timeEl=document.getElementById('time');
-const canvas=document.getElementById('canvas'), ctx=canvas.getContext('2d');
-let recording=false, startedAt=0, timer=null, events=[], lastText="", mediaRecorder=null, chunks=[], playing=false;
+(function(){
+  "use strict";
 
-function fmt(ms){let s=Math.floor(ms/1000),m=Math.floor(s/60);s%=60;return String(m).padStart(2,'0')+":"+String(s).padStart(2,'0')}
-function updateStats(){count.textContent=editor.value.length;if(recording)timeEl.textContent=fmt(Date.now()-startedAt)}
-editor.addEventListener('input',()=>{
-  updateStats();
-  if(recording){
-    const now=Date.now()-startedAt, text=editor.value;
-    if(text!==lastText){events.push({t:now,text});lastText=text}
+  // ---------------------------------------------------------------
+  // Elements
+  // ---------------------------------------------------------------
+  var titleInput   = document.getElementById('titleInput');
+  var novelText    = document.getElementById('novelText');
+  var charCountEl  = document.getElementById('charCount');
+  var elapsedEl    = document.getElementById('elapsedTime');
+  var recDot       = document.getElementById('recDot');
+  var recLabel     = document.getElementById('recLabel');
+
+  var btnStart     = document.getElementById('btnStart');
+  var btnStop      = document.getElementById('btnStop');
+  var btnPlay      = document.getElementById('btnPlay');
+  var btnClearRec  = document.getElementById('btnClearRec');
+  var durationSelect = document.getElementById('durationSelect');
+
+  var editorView    = document.getElementById('editorView');
+  var timelapseView = document.getElementById('timelapseView');
+  var tlStage       = document.getElementById('tlStage');
+  var tlCanvas      = document.getElementById('tlCanvas');
+  var btnBack       = document.getElementById('btnBack');
+  var btnReplay     = document.getElementById('btnReplay');
+  var ctx           = tlCanvas.getContext('2d');
+
+  // ---------------------------------------------------------------
+  // Persistence: draft text (independent from recording)
+  // ---------------------------------------------------------------
+  var LS_DRAFT = 'novelTimelapse.draft.v1';
+  var LS_REC   = 'novelTimelapse.recording.v1';
+
+  function loadDraft(){
+    try{
+      var raw = localStorage.getItem(LS_DRAFT);
+      if(!raw) return;
+      var d = JSON.parse(raw);
+      titleInput.value = d.title || '';
+      novelText.value  = d.text || '';
+    }catch(e){}
   }
-  localStorage.setItem('novelDraft',editor.value);
-  localStorage.setItem('novelTitle',title.value);
-});
-title.addEventListener('input',()=>localStorage.setItem('novelTitle',title.value));
-editor.value=localStorage.getItem('novelDraft')||"";title.value=localStorage.getItem('novelTitle')||"";updateStats();
-
-start.onclick=()=>{
-  recording=true;startedAt=Date.now();events=[{t:0,text:editor.value}];lastText=editor.value;
-  start.disabled=true;stop.disabled=false;make.disabled=true;save.disabled=true;
-  statusEl.textContent="執筆を記録中…";timer=setInterval(updateStats,500);
-};
-stop.onclick=()=>{
-  recording=false;clearInterval(timer);updateStats();
-  start.disabled=false;stop.disabled=true;make.disabled=false;
-  statusEl.textContent=`記録終了：${events.length}回の入力変化を保存しました`;
-};
-
-function wrapText(text,maxChars){
-  const lines=[];let line="";
-  for(const ch of text){if(ch==="\n"){lines.push(line);line="";continue} line+=ch;if(line.length>=maxChars){lines.push(line);line=""}}
-  if(line||!lines.length)lines.push(line);return lines;
-}
-function draw(text, followCursor=true){
-  ctx.fillStyle="#fff";ctx.fillRect(0,0,1080,1920);ctx.fillStyle="#292622";ctx.textAlign="left";
-  ctx.font="bold 46px sans-serif";ctx.fillText(title.value||"無題",90,120);ctx.font="30px sans-serif";ctx.fillStyle="#8a827a";ctx.fillText("小説タイムラプス",90,175);
-  ctx.fillStyle="#292622";ctx.font="36px sans-serif";const lines=wrapText(text,24);const visible=38;let start=0;if(followCursor&&lines.length>visible)start=lines.length-visible;const shown=lines.slice(start,start+visible);let y=260;for(const line of shown){ctx.fillText(line,90,y);y+=52}
-  if(followCursor){const last=shown[shown.length-1]||"";const x=90+Math.min(last.length,24)*36;ctx.fillRect(Math.min(x,1015),y-44,4,40)}
-}
-function renderFrame(i){draw(events[i]?.text||"",document.getElementById('follow').checked)}
-
-make.onclick=async()=>{
-  if(!events.length)return;document.getElementById('previewWrap').style.display="block";playing=true;save.disabled=true;const total=events.length;const duration=Math.max(1000,Number(document.getElementById('duration').value)*1000);const startTime=performance.now();
-  function step(now){const p=Math.min(1,(now-startTime)/duration),idx=Math.min(total-1,Math.floor(p*(total-1)));renderFrame(idx);if(p<1){requestAnimationFrame(step)}else{playing=false;save.disabled=false;statusEl.textContent="タイムラプスの再生が完了しました"}}
-  requestAnimationFrame(step);
-};
-
-save.onclick=async()=>{
-  if(!canvas.captureStream||!window.MediaRecorder){alert("このブラウザでは動画保存に対応していません。iPhoneのSafariでは「タイムラプス再生」まで利用できます。");return}
-  chunks=[];const stream=canvas.captureStream(30);
-  const types=["video/mp4","video/webm;codecs=vp9","video/webm"];
-  const mime=types.find(t=>MediaRecorder.isTypeSupported(t))||"";
-  mediaRecorder=new MediaRecorder(stream,mime?{mimeType:mime}:{});
-  mediaRecorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
-  mediaRecorder.onstop=()=>{
-    const blob=new Blob(chunks,{type:mediaRecorder.mimeType||"video/webm"});
-    const a=document.createElement("a");a.href=URL.createObjectURL(blob);
-    a.download=(title.value||"novel_timelapse")+"_timelapse."+((mediaRecorder.mimeType||"").includes("mp4")?"mp4":"webm");
-    a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
-  };
-  mediaRecorder.start();
-  const total=events.length,duration=Math.max(1000,Number(document.getElementById("duration").value)*1000);
-  const st=performance.now();
-  function step(now){
-    const p=Math.min(1,(now-st)/duration),idx=Math.min(total-1,Math.floor(p*(total-1)));renderFrame(idx);
-    if(p<1)requestAnimationFrame(step);else setTimeout(()=>mediaRecorder.stop(),200);
+  function saveDraft(){
+    try{
+      localStorage.setItem(LS_DRAFT, JSON.stringify({
+        title: titleInput.value,
+        text: novelText.value
+      }));
+    }catch(e){}
   }
-  requestAnimationFrame(step);
-};
+  loadDraft();
+  updateCharCount();
+
+  // ---------------------------------------------------------------
+  // Recording state
+  // ---------------------------------------------------------------
+  var isRecording = false;
+  var startTimestamp = null;
+  var events = [];               // {t, text, cursor}
+  var elapsedTimer = null;
+  var lastPushedKey = null;      // dedupe identical consecutive states
+
+  var savedRecording = loadSavedRecording();
+  if(savedRecording && savedRecording.events && savedRecording.events.length > 1){
+    btnPlay.disabled = false;
+    btnClearRec.disabled = false;
+  }
+
+  function loadSavedRecording(){
+    try{
+      var raw = localStorage.getItem(LS_REC);
+      if(!raw) return null;
+      return JSON.parse(raw);
+    }catch(e){ return null; }
+  }
+
+  function updateCharCount(){
+    charCountEl.textContent = novelText.value.length + ' 文字';
+  }
+
+  function formatElapsed(ms){
+    var totalSec = Math.floor(ms/1000);
+    var m = Math.floor(totalSec/60);
+    var s = totalSec % 60;
+    return (m<10?'0':'')+m+':'+(s<10?'0':'')+s;
+  }
+
+  function recordEvent(){
+    if(!isRecording) return;
+    var now = Date.now();
+    var t = now - startTimestamp;
+    var text = novelText.value;
+    var cursor = novelText.selectionStart;
+    var key = t + '|' + cursor + '|' + text.length;
+    if(key === lastPushedKey) return;
+    lastPushedKey = key;
+    events.push({ t: t, text: text, cursor: cursor });
+  }
+
+  function startRecording(){
+    isRecording = true;
+    startTimestamp = Date.now();
+    events = [{ t: 0, text: novelText.value, cursor: novelText.selectionStart || 0 }];
+    lastPushedKey = null;
+
+    recDot.classList.remove('hidden-dot');
+    recLabel.textContent = '記録中';
+    btnStart.disabled = true;
+    btnStop.disabled = false;
+    btnPlay.disabled = true;
+    btnClearRec.disabled = true;
+
+    elapsedTimer = setInterval(function(){
+      elapsedEl.textContent = formatElapsed(Date.now() - startTimestamp);
+    }, 250);
+  }
+
+  function stopRecording(){
+    if(!isRecording) return;
+    recordEvent(); // final snapshot
+    // ensure at least a final forced snapshot even if identical
+    var now = Date.now();
+    var t = now - startTimestamp;
+    events.push({ t: t, text: novelText.value, cursor: novelText.selectionStart });
+
+    isRecording = false;
+    clearInterval(elapsedTimer);
+
+    recDot.classList.add('hidden-dot');
+    recLabel.textContent = '記録完了（' + events.length + ' イベント）';
+    btnStart.disabled = false;
+    btnStop.disabled = true;
+    btnPlay.disabled = events.length < 2;
+    btnClearRec.disabled = false;
+
+    try{
+      localStorage.setItem(LS_REC, JSON.stringify({
+        title: titleInput.value,
+        events: events
+      }));
+    }catch(e){}
+  }
+
+  function clearRecording(){
+    events = [];
+    recLabel.textContent = '未記録';
+    btnPlay.disabled = true;
+    btnClearRec.disabled = true;
+    try{ localStorage.removeItem(LS_REC); }catch(e){}
+  }
+
+  // Track cursor / text changes through multiple event types,
+  // to also catch the case where the user scrolls back and edits
+  // earlier text (not just appends at the end).
+  ['input','click','keyup','select'].forEach(function(evtName){
+    novelText.addEventListener(evtName, function(){
+      recordEvent();
+      if(evtName === 'input'){
+        updateCharCount();
+        saveDraft();
+      }
+    });
+  });
+  document.addEventListener('selectionchange', function(){
+    if(document.activeElement === novelText){
+      recordEvent();
+    }
+  });
+  titleInput.addEventListener('input', saveDraft);
+
+  btnStart.addEventListener('click', startRecording);
+  btnStop.addEventListener('click', stopRecording);
+  btnClearRec.addEventListener('click', clearRecording);
+
+  // ---------------------------------------------------------------
+  // Timelapse playback
+  // ---------------------------------------------------------------
+  var dpr = Math.max(1, window.devicePixelRatio || 1);
+  var CW = 0, CH = 0; // logical (CSS px) canvas size
+
+  function resizeCanvas(){
+    var rect = tlStage.getBoundingClientRect();
+    CW = rect.width;
+    CH = rect.height;
+    tlCanvas.width  = Math.round(CW * dpr);
+    tlCanvas.height = Math.round(CH * dpr);
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+  }
+  window.addEventListener('resize', function(){
+    if(timelapseView.classList.contains('active')) resizeCanvas();
+  });
+
+  // ---- Text wrapping (character-based, suited for Japanese) ----
+  function wrapText(text, charsPerLine){
+    var lines = [];
+    var buf = '';
+    var lineStart = 0;
+    var count = 0;
+    for(var i=0; i<text.length; i++){
+      var ch = text[i];
+      if(ch === '\n'){
+        lines.push({ str: buf, start: lineStart, end: i+1 });
+        buf = ''; lineStart = i+1; count = 0;
+        continue;
+      }
+      buf += ch;
+      count++;
+      if(count >= charsPerLine){
+        lines.push({ str: buf, start: lineStart, end: i+1 });
+        buf = ''; lineStart = i+1; count = 0;
+      }
+    }
+    lines.push({ str: buf, start: lineStart, end: text.length });
+    return lines;
+  }
+
+  function findLineIndexForCursor(lines, cursor){
+    for(var i=0; i<lines.length; i++){
+      if(cursor >= lines[i].start && cursor <= lines[i].end){
+        return i;
+      }
+    }
+    return lines.length - 1;
+  }
+
+  // ---- Playback runtime state ----
+  var playRAF = null;
+  var currentScrollLine = 0;
+  var scrollInitialized = false;
+  var TITLE_H = 0;
+
+  function playbackParams(){
+    var fontSize = Math.max(15, Math.round(CW / 22));
+    var lineHeight = Math.round(fontSize * 1.85);
+    var padX = Math.round(CW * 0.09);
+    var usableWidth = CW - padX*2;
+    var approxCharW = fontSize; // full-width JP glyphs ~ square
+    var charsPerLine = Math.max(8, Math.floor(usableWidth / approxCharW));
+    return { fontSize:fontSize, lineHeight:lineHeight, padX:padX, charsPerLine:charsPerLine };
+  }
+
+  function findEventIndexAt(evts, origT, hintIndex){
+    // events are monotonically increasing in t; forward-biased search
+    var idx = hintIndex || 0;
+    if(idx >= evts.length) idx = evts.length - 1;
+    if(evts[idx].t > origT){
+      idx = 0;
+    }
+    while(idx < evts.length - 1 && evts[idx+1].t <= origT){
+      idx++;
+    }
+    return idx;
+  }
+
+  function renderFrame(text, cursor, title, params){
+    var fontSize = params.fontSize, lineHeight = params.lineHeight,
+        padX = params.padX, charsPerLine = params.charsPerLine;
+
+    ctx.clearRect(0,0,CW,CH);
+    ctx.fillStyle = '#0c0c0d';
+    ctx.fillRect(0,0,CW,CH);
+
+    // Title bar
+    TITLE_H = Math.round(CH * 0.09);
+    ctx.fillStyle = '#b3915f';
+    ctx.font = '600 ' + Math.round(fontSize*0.7) + 'px "Shippori Mincho","Hiragino Mincho ProN","游明朝","Yu Mincho","MS Mincho",serif';
+    ctx.textBaseline = 'middle';
+    ctx.textAlign = 'center';
+    ctx.fillText(title || '無題', CW/2, TITLE_H/2 + 6, CW - padX*2);
+    ctx.strokeStyle = 'rgba(233,229,218,0.18)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(padX, TITLE_H);
+    ctx.lineTo(CW - padX, TITLE_H);
+    ctx.stroke();
+
+    var lines = wrapText(text, charsPerLine);
+    var curLineIdx = findLineIndexForCursor(lines, cursor);
+
+    if(!scrollInitialized){
+      currentScrollLine = curLineIdx;
+      scrollInitialized = true;
+    } else {
+      var diff = curLineIdx - currentScrollLine;
+      currentScrollLine += diff * 0.12;
+      if(Math.abs(diff) < 0.02) currentScrollLine = curLineIdx;
+    }
+
+    var bodyTop = TITLE_H;
+    var bodyH = CH - TITLE_H;
+    var centerY = bodyTop + bodyH * 0.5;
+
+    ctx.font = fontSize + 'px "Shippori Mincho","Hiragino Mincho ProN","游明朝","Yu Mincho","MS Mincho",serif';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#e9e5da';
+
+    // clip to body area so text doesn't bleed into the title
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, bodyTop, CW, bodyH);
+    ctx.clip();
+
+    for(var i=0; i<lines.length; i++){
+      var y = centerY + (i - currentScrollLine) * lineHeight;
+      if(y < bodyTop - lineHeight || y > CH + lineHeight) continue;
+      var isCurrent = (i === curLineIdx);
+      ctx.globalAlpha = isCurrent ? 1 : 0.72;
+      ctx.fillText(lines[i].str, padX, y);
+    }
+    ctx.globalAlpha = 1;
+
+    // blinking caret on current line, positioned at cursor column
+    var curLine = lines[curLineIdx];
+    var colInLine = Math.max(0, cursor - curLine.start);
+    var caretX = padX + ctx.measureText(curLine.str.slice(0, colInLine)).width;
+    var caretY = centerY + (curLineIdx - currentScrollLine) * lineHeight;
+    if(Math.floor(Date.now()/500) % 2 === 0){
+      ctx.strokeStyle = '#b3915f';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(caretX, caretY - fontSize*0.55);
+      ctx.lineTo(caretX, caretY + fontSize*0.55);
+      ctx.stroke();
+    }
+
+    ctx.restore();
+  }
+
+  function startPlayback(){
+    var rec = (events.length > 1) ? events : (savedRecording ? savedRecording.events : null);
+    var title = (events.length > 1) ? titleInput.value : (savedRecording ? savedRecording.title : '');
+    if(!rec || rec.length < 2){
+      alert('再生できる記録がありません。まず「執筆開始」→ 執筆 → 「執筆終了」を行ってください。');
+      return;
+    }
+
+    novelText.blur();
+    editorView.style.display = 'none';
+    timelapseView.classList.add('active');
+    resizeCanvas();
+    scrollInitialized = false;
+
+    var playbackDurationMs = parseInt(durationSelect.value, 10) * 1000;
+    var recordedDurationMs = Math.max(1, rec[rec.length-1].t);
+    var params = playbackParams();
+    var playStart = performance.now();
+    var hintIndex = 0;
+
+    if(playRAF) cancelAnimationFrame(playRAF);
+
+    function frame(now){
+      var elapsed = now - playStart;
+      var clamped = Math.min(elapsed, playbackDurationMs);
+      var origT = (clamped / playbackDurationMs) * recordedDurationMs;
+
+      hintIndex = findEventIndexAt(rec, origT, hintIndex);
+      var ev = rec[hintIndex];
+
+      renderFrame(ev.text, ev.cursor, title, params);
+
+      if(elapsed < playbackDurationMs){
+        playRAF = requestAnimationFrame(frame);
+      } else {
+        var last = rec[rec.length-1];
+        renderFrame(last.text, last.cursor, title, params);
+        playRAF = null;
+      }
+    }
+    playRAF = requestAnimationFrame(frame);
+  }
+
+  function stopPlaybackAndReturn(){
+    if(playRAF){ cancelAnimationFrame(playRAF); playRAF = null; }
+    timelapseView.classList.remove('active');
+    editorView.style.display = 'flex';
+  }
+
+  btnPlay.addEventListener('click', startPlayback);
+  btnBack.addEventListener('click', stopPlaybackAndReturn);
+  btnReplay.addEventListener('click', function(){
+    if(playRAF) cancelAnimationFrame(playRAF);
+    scrollInitialized = false;
+    startPlayback();
+  });
+
+})();
 </script>
 </body>
 </html>
