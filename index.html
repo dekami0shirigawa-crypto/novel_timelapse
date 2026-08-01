@@ -4,23 +4,50 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>小説執筆タイムラプス</title>
+<script>
+(function(){
+  try{
+    var t = localStorage.getItem('novelTimelapse.theme.v1');
+    document.documentElement.setAttribute('data-theme', t === 'light' ? 'light' : 'dark');
+  }catch(e){}
+})();
+</script>
 <style>
   @import url('https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@400;500;600;800&family=Zen+Kaku+Gothic+New:wght@300;400;500;700&display=swap');
 
   :root{
-    --bg: #0c0c0d;
-    --panel: #17171a;
-    --panel-2: #1e1e21;
-    --line: rgba(255,255,255,0.12);
-    --line-strong: rgba(255,255,255,0.28);
-    --ink: #e9e5da;
-    --ink-soft: #8b8779;
-    --accent: #b3915f;
-    --accent-soft: rgba(179,145,95,0.35);
-    --danger: #b5594a;
+    --bg: #232326;
+    --panel: #2b2b2f;
+    --panel-2: #313136;
+    --line: rgba(255,255,255,0.14);
+    --line-strong: rgba(255,255,255,0.32);
+    --ink: #f5f3ee;
+    --ink-soft: #a39d8c;
+    --accent: #c9a877;
+    --accent-soft: rgba(201,168,119,0.35);
+    --danger: #d97b6c;
+    --overlay-grad: rgba(0,0,0,0.6);
+    --control-glass: rgba(255,255,255,0.08);
+    --control-border: rgba(255,255,255,0.22);
     --serif: "Shippori Mincho", "Hiragino Mincho ProN", "游明朝", "Yu Mincho", "MS Mincho", serif;
     --sans: "Zen Kaku Gothic New", "Hiragino Sans", "游ゴシック", "Yu Gothic", "Meiryo", sans-serif;
   }
+  html[data-theme="light"]{
+    --bg: #faf8f3;
+    --panel: #ffffff;
+    --panel-2: #f1ede3;
+    --line: rgba(30,26,20,0.14);
+    --line-strong: rgba(30,26,20,0.32);
+    --ink: #201d18;
+    --ink-soft: #7a7364;
+    --accent: #8a6a3f;
+    --accent-soft: rgba(138,106,63,0.25);
+    --danger: #a8402f;
+    --overlay-grad: rgba(255,255,255,0.78);
+    --control-glass: rgba(30,26,20,0.05);
+    --control-border: rgba(30,26,20,0.18);
+  }
+  html{ background:var(--bg); transition: background .2s ease; }
   *{ box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
   html,body{
     margin:0; padding:0; height:100%;
@@ -29,6 +56,7 @@
     font-family:var(--sans);
     font-weight:300;
     overscroll-behavior:none;
+    transition: background .2s ease, color .2s ease;
   }
   #app{
     min-height:100vh;
@@ -48,6 +76,10 @@
     width:100%;
   }
   header.app-header{
+    display:flex;
+    align-items:flex-start;
+    justify-content:space-between;
+    gap:12px;
     padding: 26px 2px 16px;
     border-bottom: 1px solid var(--line);
     margin-bottom: 20px;
@@ -68,13 +100,27 @@
     margin: 0 0 8px;
     color: var(--ink);
   }
-  header.app-header p{
+  header.app-header p.desc{
     margin:0;
     font-size: 11px;
     font-weight:300;
     color: var(--ink-soft);
     letter-spacing: 0.05em;
   }
+  #themeToggle{
+    flex:none;
+    width:auto;
+    margin-top:2px;
+    padding:7px 12px;
+    font-size:10px;
+    font-weight:500;
+    letter-spacing:0.18em;
+    background:transparent;
+    border:1px solid var(--line-strong);
+    border-radius:20px;
+    color:var(--ink-soft);
+  }
+  #themeToggle:hover{ border-color:var(--accent); color:var(--accent); }
 
   .field-label{
     font-size:10px;
@@ -168,8 +214,8 @@
   }
   button:active{ transform: scale(0.97); }
   button:disabled{ opacity:0.3; cursor:default; }
-  .btn-primary{ background:var(--ink); color:#0c0c0d; }
-  .btn-primary:not(:disabled):hover{ background:#fff; }
+  .btn-primary{ background:var(--ink); color:var(--bg); }
+  .btn-primary:not(:disabled):hover{ opacity:0.82; }
   .btn-stop{ background:transparent; color:var(--danger); border:1px solid var(--danger); }
   .btn-secondary{ background:transparent; color:var(--ink); border:1px solid var(--line-strong); }
   .btn-secondary:not(:disabled):hover{ border-color:var(--accent); color:var(--accent); }
@@ -255,7 +301,7 @@
     justify-content:center;
     gap:10px;
     padding: 10px calc(env(safe-area-inset-bottom) + 10px) calc(env(safe-area-inset-bottom) + 10px);
-    background: linear-gradient(to top, rgba(0,0,0,0.6), transparent);
+    background: linear-gradient(to top, var(--overlay-grad), transparent);
     z-index:60;
     opacity:0.55;
     transition: opacity .3s ease;
@@ -268,8 +314,8 @@
     font-weight:500;
     letter-spacing:0.12em;
     padding:10px 16px;
-    background: rgba(255,255,255,0.08);
-    border:1px solid rgba(255,255,255,0.22);
+    background: var(--control-glass);
+    border:1px solid var(--control-border);
     color:var(--ink);
     border-radius:20px;
     backdrop-filter: blur(6px);
@@ -282,9 +328,12 @@
   <!-- ========== EDITOR VIEW ========== -->
   <div id="editorView">
     <header class="app-header">
-      <p class="eyebrow">Writing · Timelapse</p>
-      <h1>執筆タイムラプス</h1>
-      <p>書いた過程をそのまま映像として再現します(iPhone / Windows対応)</p>
+      <div>
+        <p class="eyebrow">Writing · Timelapse</p>
+        <h1>執筆タイムラプス</h1>
+        <p class="desc">書いた過程をそのまま映像として再現します(iPhone / Windows対応)</p>
+      </div>
+      <button id="themeToggle" type="button">DARK</button>
     </header>
 
     <div class="field-label">作品タイトル</div>
@@ -371,7 +420,33 @@
   var tlCanvas      = document.getElementById('tlCanvas');
   var btnBack       = document.getElementById('btnBack');
   var btnReplay     = document.getElementById('btnReplay');
+  var themeToggle   = document.getElementById('themeToggle');
   var ctx           = tlCanvas.getContext('2d');
+
+  // ---------------------------------------------------------------
+  // Theme (light / dark)
+  // ---------------------------------------------------------------
+  var THEME_KEY = 'novelTimelapse.theme.v1';
+  var THEME_COLORS = {
+    dark:  { bg:'#232326', ink:'#f5f3ee', accent:'#c9a877', line:'rgba(245,243,238,0.18)' },
+    light: { bg:'#faf8f3', ink:'#201d18', accent:'#8a6a3f', line:'rgba(30,26,20,0.16)' }
+  };
+  var currentTheme = 'dark';
+
+  function applyTheme(theme){
+    currentTheme = (theme === 'light') ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', currentTheme);
+    themeToggle.textContent = (currentTheme === 'light') ? 'LIGHT' : 'DARK';
+    try{ localStorage.setItem(THEME_KEY, currentTheme); }catch(e){}
+  }
+  (function initTheme(){
+    var stored = null;
+    try{ stored = localStorage.getItem(THEME_KEY); }catch(e){}
+    applyTheme(stored || 'dark');
+  })();
+  themeToggle.addEventListener('click', function(){
+    applyTheme(currentTheme === 'dark' ? 'light' : 'dark');
+  });
 
   // ---------------------------------------------------------------
   // Persistence: draft text (independent from recording)
@@ -604,18 +679,20 @@
     var fontSize = params.fontSize, lineHeight = params.lineHeight,
         padX = params.padX, charsPerLine = params.charsPerLine;
 
+    var tc = THEME_COLORS[currentTheme];
+
     ctx.clearRect(0,0,CW,CH);
-    ctx.fillStyle = '#0c0c0d';
+    ctx.fillStyle = tc.bg;
     ctx.fillRect(0,0,CW,CH);
 
     // Title bar
     TITLE_H = Math.round(CH * 0.09);
-    ctx.fillStyle = '#b3915f';
+    ctx.fillStyle = tc.accent;
     ctx.font = '600 ' + Math.round(fontSize*0.7) + 'px "Shippori Mincho","Hiragino Mincho ProN","游明朝","Yu Mincho","MS Mincho",serif';
     ctx.textBaseline = 'middle';
     ctx.textAlign = 'center';
     ctx.fillText(title || '無題', CW/2, TITLE_H/2 + 6, CW - padX*2);
-    ctx.strokeStyle = 'rgba(233,229,218,0.18)';
+    ctx.strokeStyle = tc.line;
     ctx.lineWidth = 1;
     ctx.beginPath();
     ctx.moveTo(padX, TITLE_H);
@@ -641,7 +718,7 @@
     ctx.font = fontSize + 'px "Shippori Mincho","Hiragino Mincho ProN","游明朝","Yu Mincho","MS Mincho",serif';
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
-    ctx.fillStyle = '#e9e5da';
+    ctx.fillStyle = tc.ink;
 
     // clip to body area so text doesn't bleed into the title
     ctx.save();
@@ -664,7 +741,7 @@
     var caretX = padX + ctx.measureText(curLine.str.slice(0, colInLine)).width;
     var caretY = centerY + (curLineIdx - currentScrollLine) * lineHeight;
     if(Math.floor(Date.now()/500) % 2 === 0){
-      ctx.strokeStyle = '#b3915f';
+      ctx.strokeStyle = tc.accent;
       ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.moveTo(caretX, caretY - fontSize*0.55);
